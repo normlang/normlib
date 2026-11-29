@@ -1,4 +1,7 @@
-use std::fmt::{Display, UpperHex};
+use std::{
+    fmt::{Display, UpperHex},
+    io::{self, Write},
+};
 
 use num_traits::{CheckedAdd, One, ToBytes, Unsigned};
 
@@ -43,7 +46,7 @@ where
     T: Unsigned + ToBytes,
     <T as ToBytes>::Bytes: AsRef<[u8]>,
 {
-    fn serialize(&self, buf: &mut Vec<u8>) {
-        buf.extend_from_slice(self.0.to_le_bytes().as_ref());
+    fn serialize<W: Write>(&self, w: &mut W) -> io::Result<()> {
+        w.write_all(&self.0.to_le_bytes().as_ref())
     }
 }

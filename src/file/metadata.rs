@@ -10,7 +10,7 @@ pub trait Payload: Sized {
     const MAGIC: [u8; 8];
     const VERSION: u16;
 
-    fn serialize(&self) -> Vec<u8>;
+    fn serialize(&self) -> io::Result<Vec<u8>>;
     fn deserialize(version: u16, bytes: &[u8]) -> io::Result<Self>;
 }
 
@@ -35,14 +35,14 @@ impl<P: Payload> Metadata<P> {
         metadata_path.push(Self::NAME);
 
         let mut buf: Vec<u8> = Vec::new();
-        Self::VERSION.serialize(&mut buf);
-        self.last_id.serialize(&mut buf);
-        P::VERSION.serialize(&mut buf);
+        Self::VERSION.serialize(&mut buf)?;
+        self.last_id.serialize(&mut buf)?;
+        P::VERSION.serialize(&mut buf)?;
 
         let mut w = BufWriter::new(File::create(metadata_path)?);
         w.write_all(&P::MAGIC)?;
         w.write_all(&buf)?;
-        w.write_all(&self.payload.serialize())?;
+        w.write_all(&self.payload.serialize()?)?;
         w.flush()?;
 
         Ok(())

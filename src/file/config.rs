@@ -1,6 +1,6 @@
 use std::{
     fs,
-    io::{self, Cursor, Read},
+    io::{self, Cursor, Read, Write},
     path::{Path, PathBuf},
     str::FromStr,
 };
@@ -104,10 +104,10 @@ impl Payload for ConfigMeta {
     const MAGIC: [u8; 8] = [0x5a, 0xe1, 0x0c, 0x93, 0x7f, 0xd4, 0x28, 0xb6];
     const VERSION: u16 = 1;
 
-    fn serialize(&self) -> Vec<u8> {
+    fn serialize(&self) -> io::Result<Vec<u8>> {
         let mut result: Vec<u8> = Vec::new();
-        self.normspaces.serialize(&mut result);
-        result
+        self.normspaces.serialize(&mut result)?;
+        Ok(result)
     }
 
     fn deserialize(version: u16, bytes: &[u8]) -> io::Result<Self> {
@@ -151,9 +151,9 @@ impl Payload for ConfigMeta {
 }
 
 impl Serialize for NormspaceMeta {
-    fn serialize(&self, buf: &mut Vec<u8>) {
-        self.id.serialize(buf);
-        self.name.serialize(buf);
-        self.path.serialize(buf);
+    fn serialize<W: Write>(&self, w: &mut W) -> io::Result<()> {
+        self.id.serialize(w)?;
+        self.name.serialize(w)?;
+        self.path.serialize(w)
     }
 }

@@ -1,14 +1,13 @@
 use std::{
     fs,
-    io::{self, Cursor, Read, Write},
+    io::{self, Read, Write},
     path::{Path, PathBuf},
-    str::FromStr,
 };
 
 use crate::{
     core::Id16,
     file::{
-        codec::ser::Serialize,
+        codec::{de::Deserialize, ser::Serialize},
         metadata::{Metadata, Payload},
         normspace::Normspace,
     },
@@ -113,38 +112,8 @@ impl Payload for ConfigMeta {
     fn deserialize(version: u16, bytes: &[u8]) -> io::Result<Self> {
         _ = version;
 
-        let mut cur = Cursor::new(bytes);
-        let mut size_buff = [0u8; size_of::<u16>()];
-        cur.read_exact(&mut size_buff)?;
-        let size = u16::from_le_bytes(size_buff);
-
-        let mut normspaces: Vec<NormspaceMeta> = Vec::new();
-
-        for _ in 0..size {
-            let mut id_buf = [0u8; size_of::<Id16>()];
-            cur.read_exact(&mut id_buf)?;
-            let id = Id16::new(u16::from_be_bytes(id_buf));
-
-            let mut name_size_buf = [0u8; size_of::<u16>()];
-            cur.read_exact(&mut name_size_buf)?;
-            let name_size = u16::from_be_bytes(name_size_buf);
-            let mut name_buf = vec![0u8; name_size as usize];
-            cur.read_exact(&mut name_buf)?;
-            let name = String::from_utf8(name_buf)
-                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-
-            let mut path_size_buf = [0u8; size_of::<u16>()];
-            cur.read_exact(&mut path_size_buf)?;
-            let path_size = u16::from_be_bytes(path_size_buf);
-            let mut path_buf = vec![0u8; path_size as usize];
-            cur.read_exact(&mut path_buf)?;
-            let path_str = String::from_utf8(path_buf)
-                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-            let path = PathBuf::from_str(&path_str).unwrap_or_default();
-
-            let normspace = NormspaceMeta { id, name, path };
-            normspaces.push(normspace);
-        }
+        let mut slice = bytes;
+        let normspaces = Vec::<NormspaceMeta>::deserialize(&mut slice)?;
 
         Ok(ConfigMeta { normspaces })
     }
@@ -155,5 +124,14 @@ impl Serialize for NormspaceMeta {
         self.id.serialize(w)?;
         self.name.serialize(w)?;
         self.path.serialize(w)
+    }
+}
+
+impl Deserialize for NormspaceMeta {
+    fn deserialize<R: Read>(r: &mut R) -> io::Result<Self> {
+        let id = Id16::deserialize(r)?;
+        let name = String::deserialize(r)?;
+        let path = PathBuf::deserialize(r)?;
+        Ok(NormspaceMeta { id, name, path })
     }
 }

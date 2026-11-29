@@ -1,11 +1,11 @@
 use std::{
     fmt::{Display, UpperHex},
-    io::{self, Write},
+    io::{self, Read, Write},
 };
 
-use num_traits::{CheckedAdd, One, ToBytes, Unsigned};
+use num_traits::{CheckedAdd, FromBytes, One, ToBytes, Unsigned};
 
-use crate::file::codec::ser::Serialize;
+use crate::file::codec::{de::Deserialize, ser::Serialize};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Id<T: Unsigned>(T);
@@ -48,5 +48,17 @@ where
 {
     fn serialize<W: Write>(&self, w: &mut W) -> io::Result<()> {
         w.write_all(&self.0.to_le_bytes().as_ref())
+    }
+}
+
+impl<T> Deserialize for Id<T>
+where
+    T: Unsigned + FromBytes,
+    <T as FromBytes>::Bytes: Default + AsMut<[u8]>,
+{
+    fn deserialize<R: Read>(r: &mut R) -> io::Result<Self> {
+        let mut bytes = <T as FromBytes>::Bytes::default();
+        r.read_exact(bytes.as_mut())?;
+        Ok(Id(T::from_le_bytes(&bytes)))
     }
 }

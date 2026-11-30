@@ -45,6 +45,12 @@ impl Normspace {
         Ok(())
     }
 
+    pub fn remove(id: Id16) -> io::Result<()> {
+        let mut config = Config::new()?;
+        config.remove_normspace(id)?;
+        Ok(())
+    }
+
     pub fn with_path(path: &Path) -> io::Result<Self> {
         let dot_dir_path = path.join(Self::DOT_DIR_NAME);
         fs::create_dir(&dot_dir_path)?;

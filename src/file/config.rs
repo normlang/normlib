@@ -97,6 +97,19 @@ impl Config {
     pub fn normspaces(&self) -> &[NormspaceMeta] {
         &self.metadata.payload().normspaces
     }
+
+    pub fn remove_normspace(&mut self, id: Id16) -> io::Result<()> {
+        for (i, normspace) in self.normspaces().iter().enumerate() {
+            if normspace.id == id {
+                fs::remove_dir_all(normspace.path.to_str().ok_or(io::ErrorKind::InvalidData)?)?;
+                self.metadata.payload_mut().normspaces.remove(i);
+                self.write()?;
+                return Ok(());
+            }
+        }
+
+        Err(io::Error::new(io::ErrorKind::NotFound, "id not found"))
+    }
 }
 
 impl Payload for ConfigMeta {

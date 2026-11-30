@@ -51,6 +51,12 @@ impl Normspace {
         Ok(())
     }
 
+    pub fn update(id: Id16, name: Option<&str>, path: Option<&Path>) -> io::Result<()> {
+        let mut config = Config::new()?;
+        config.update_normspace(id, name, path)?;
+        Ok(())
+    }
+
     pub fn with_path(path: &Path) -> io::Result<Self> {
         let dot_dir_path = path.join(Self::DOT_DIR_NAME);
         fs::create_dir(&dot_dir_path)?;

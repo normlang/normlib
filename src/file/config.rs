@@ -110,6 +110,30 @@ impl Config {
 
         Err(io::Error::new(io::ErrorKind::NotFound, "id not found"))
     }
+
+    pub fn update_normspace(
+        &mut self,
+        id: Id16,
+        name: Option<&str>,
+        path: Option<&Path>,
+    ) -> io::Result<()> {
+        for normspace in self.metadata.payload_mut().normspaces.iter_mut() {
+            if normspace.id == id {
+                if let Some(name) = name {
+                    normspace.name = name.to_string();
+                }
+
+                if let Some(path) = path {
+                    normspace.path = path.to_path_buf();
+                }
+
+                self.write()?;
+                return Ok(());
+            }
+        }
+
+        Err(io::Error::new(io::ErrorKind::NotFound, "id not found"))
+    }
 }
 
 impl Payload for ConfigMeta {
